@@ -123,6 +123,69 @@ function createProps(overrides: Partial<AgentsProps> = {}): AgentsProps {
 }
 
 describe("renderAgents", () => {
+  it("remounts overview model controls when switching selected agents", async () => {
+    const container = document.createElement("div");
+    const configForm = {
+      agents: {
+        defaults: {
+          models: {
+            "anthropic/claude-sonnet-4-6": {},
+            "openai/gpt-5.4": {},
+          },
+        },
+        list: [
+          { id: "alpha", model: { primary: "anthropic/claude-sonnet-4-6" } },
+          { id: "beta", model: { primary: "openai/gpt-5.4" } },
+        ],
+      },
+    };
+
+    render(
+      renderAgents(
+        createProps({
+          selectedAgentId: "beta",
+          config: {
+            form: configForm,
+            loading: false,
+            saving: false,
+            dirty: false,
+          },
+        }),
+      ),
+      container,
+    );
+    await Promise.resolve();
+
+    const betaSelect = container.querySelector<HTMLSelectElement>(".agent-model-fields select");
+    expect(
+      Array.from(betaSelect?.options ?? []).some((option) => option.value === "openai/gpt-5.4"),
+    ).toBe(true);
+
+    render(
+      renderAgents(
+        createProps({
+          selectedAgentId: "alpha",
+          config: {
+            form: configForm,
+            loading: false,
+            saving: false,
+            dirty: false,
+          },
+        }),
+      ),
+      container,
+    );
+    await Promise.resolve();
+
+    const alphaSelect = container.querySelector<HTMLSelectElement>(".agent-model-fields select");
+    expect(alphaSelect).not.toBe(betaSelect);
+    expect(
+      Array.from(alphaSelect?.options ?? []).some(
+        (option) => option.value === "anthropic/claude-sonnet-4-6",
+      ),
+    ).toBe(true);
+  });
+
   it("shows the skills count only for the selected agent's report", async () => {
     const container = document.createElement("div");
     render(
